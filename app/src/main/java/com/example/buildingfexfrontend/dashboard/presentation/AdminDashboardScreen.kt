@@ -115,6 +115,37 @@ fun AdminDashboardScreen(container: AppContainer) {
                     }
                 }
 
+                // US30: monthly evolution of delinquency.
+                VerticalGap(16)
+                SectionCard(
+                    title = string("dash.delinquencyTitle"),
+                    subtitle = string("dash.delinquencySubtitle"),
+                ) {
+                    val delinquency = state.delinquency
+                    if (delinquency.hasData) {
+                        Column {
+                            BarChart(
+                                labels = delinquency.labels,
+                                income = delinquency.billed,
+                                expenses = delinquency.overdue,
+                                incomeLabel = string("dash.legendBilled"),
+                                expensesLabel = string("dash.legendOverdue"),
+                            )
+                            delinquency.lastRate?.let { rate ->
+                                VerticalGap(8)
+                                Text(
+                                    text = string("dash.delinquencyRate").replace("{n}", rate.toString()),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (rate > 0) MaterialTheme.colorScheme.error else BfSuccess,
+                                )
+                            }
+                        }
+                    } else {
+                        EmptyState(string("dash.noDelinquency"))
+                    }
+                }
+
                 VerticalGap(16)
                 SectionCard(title = string("dash.reservations")) {
                     if (state.todayReservations.isEmpty() && state.upcomingReservations.isEmpty()) {

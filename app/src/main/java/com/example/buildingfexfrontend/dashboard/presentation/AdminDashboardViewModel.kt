@@ -31,6 +31,58 @@ data class ChartData(
         get() = income.any { it > 0 } || expenses.any { it > 0 }
 }
 
+/**
+ * US30: monthly evolution of delinquency. For each of the last months it holds
+ * the amount billed (receipts due that month) and the part of it still unpaid
+ * after its due date.
+ */
+data class DelinquencyData(
+    val labels: List<String> = emptyList(),
+    val billed: List<Double> = emptyList(),
+    val overdue: List<Double> = emptyList(),
+) {
+    val hasData: Boolean
+        get() = billed.any { it > 0 } || overdue.any { it > 0 }
+
+    /** Delinquency rate (%) of the most recent month that has billing, or null. */
+    val lastRate: Int?
+        get() {
+            val index = billed.indexOfLast { it > 0 }
+            if (index < 0) return null
+            return ((overdue[index] / billed[index]) * 100).toInt()
+        }
+}
+
+/**
+ * US30: groups the receipts by the month of their due date over the last
+ * [months] months. A receipt is delinquent when it is not paid and its due
+ * date is before [todayYmd]. Dates may come as `yyyy-MM-dd` or full ISO.
+ */
+fun buildDelinquency(
+    receipts: List<com.example.buildingfexfrontend.finances.domain.model.Receipt>,
+    now: YearMonth,
+    todayYmd: String,
+    months: Int = 6,
+    label: (YearMonth) -> String = { it.toString() },
+): DelinquencyData {
+    val keys = (months - 1 downTo 0).map { now.minusMonths(it.toLong()) }
+    val billed = keys.map { key ->
+        receipts
+            .filter { it.dueDate.take(7) == key.toString() }
+            .sumOf { it.totalAmount() }
+    }
+    val overdue = keys.map { key ->
+        receipts
+            .filter {
+                it.dueDate.take(7) == key.toString() &&
+                    it.status != com.example.buildingfexfrontend.finances.domain.model.Receipt.STATUS_PAID &&
+                    it.dueDate.take(10) < todayYmd
+            }
+            .sumOf { it.totalAmount() }
+    }
+    return DelinquencyData(labels = keys.map(label), billed = billed, overdue = overdue)
+}
+
 /** Bundle returned by the parallel dashboard loads (Kotlin has no built-in 5-tuple). */
 private data class DashboardLoad(
     val kpi: DashboardKpi,
@@ -38,6 +90,7 @@ private data class DashboardLoad(
     val recentIncidents: List<Incident>,
     val todayReservations: List<Reservation>,
     val upcomingReservations: List<Reservation>,
+    val delinquency: DelinquencyData,
 )
 
 /**
@@ -69,6 +122,8 @@ data class AdminDashboardUiState(
     val todayReservations: List<Reservation> = emptyList(),
     /** US26: upcoming reservations, nearest first. */
     val upcomingReservations: List<Reservation> = emptyList(),
+    /** US30: monthly evolution of delinquency. */
+    val delinquency: DelinquencyData = DelinquencyData(),
 )
 
 /** Admin dashboard: KPIs, 6-month income/expense chart, recent incidents and reservations. */
@@ -98,6 +153,18 @@ class AdminDashboardViewModel(
                             .take(5)
                     }
                     val reservationsDeferred = async { reservations.adminList() }
+                    val delinquencyDeferred = async {
+                        try {
+                            buildDelinquency(
+                                receipts = finances.receipts(),
+                                now = YearMonth.now(),
+                                todayYmd = Dates.todayYmd(),
+                                label = { it.atDay(1).format(monthShortFormatter()).trimEnd('.') },
+                            )
+                        } catch (e: Exception) {
+                            DelinquencyData()
+                        }
+                    }
                     val kpiValue = kpiDeferred.await()
                     val chartValue = buildChart(kpiValue)
                     val (todayList, upcomingList) =
@@ -108,6 +175,7 @@ class AdminDashboardViewModel(
                         recentIncidents = incidentsDeferred.await(),
                         todayReservations = todayList,
                         upcomingReservations = upcomingList,
+                        delinquency = delinquencyDeferred.await(),
                     )
                 }
                 _state.update {
@@ -118,6 +186,7 @@ class AdminDashboardViewModel(
                         recentIncidents = loaded.recentIncidents,
                         todayReservations = loaded.todayReservations,
                         upcomingReservations = loaded.upcomingReservations,
+                        delinquency = loaded.delinquency,
                     )
                 }
             } catch (e: Throwable) {

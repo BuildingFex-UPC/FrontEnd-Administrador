@@ -27,6 +27,14 @@ val DashboardTexts: Map<String, TextPair> = mapOf(
     "dash.legendIncome" to ("Ingresos" to "Income"),
     "dash.legendExpenses" to ("Egresos" to "Expenses"),
 
+    // US30 – delinquency evolution
+    "dash.delinquencyTitle" to ("Evolución de la morosidad (6 meses)" to "Delinquency trend (6 months)"),
+    "dash.delinquencySubtitle" to ("Monto facturado por mes y monto que sigue impago después de su vencimiento." to "Amount billed per month and amount still unpaid after its due date."),
+    "dash.legendBilled" to ("Facturado" to "Billed"),
+    "dash.legendOverdue" to ("En mora" to "Overdue"),
+    "dash.delinquencyRate" to ("Morosidad del último mes: {n}%" to "Last month's delinquency: {n}%"),
+    "dash.noDelinquency" to ("Aún no hay cuotas para graficar la morosidad." to "There are no fees to chart delinquency yet."),
+
     // Resident dashboard
     "dash.greeting" to ("Hola, {name}" to "Hello, {name}"),
     "dash.residentFallback" to ("residente" to "resident"),

@@ -28,9 +28,15 @@ jobs:
           cache: gradle
 
       - name: Build debug APK
+        env:
+          # Versión 1.0.<número de run>: única e incremental en cada build.
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          APP_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon \
+            -PappVersionName="$APP_VERSION_NAME" \
+            -PappVersionCode="$APP_VERSION_CODE"
 
       - name: Set up Node
         uses: actions/setup-node@v4

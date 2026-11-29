@@ -13,8 +13,11 @@ android {
         applicationId = "com.example.buildingfexfrontend"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Versión inyectada por CI (-PappVersionCode / -PappVersionName);
+        // localmente se mantienen los valores por defecto.
+        versionCode =
+            (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("appVersionName") as String?) ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
