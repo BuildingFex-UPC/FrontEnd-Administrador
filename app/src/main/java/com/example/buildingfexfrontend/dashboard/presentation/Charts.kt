@@ -44,6 +44,8 @@ fun BarChart(
     expenses: List<Double>,
     modifier: Modifier = Modifier,
     height: Dp = 180.dp,
+    incomeLabel: String = string("dash.legendIncome"),
+    expensesLabel: String = string("dash.legendExpenses"),
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -84,8 +86,8 @@ fun BarChart(
             modifier = Modifier.padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LegendEntry(color = IncomeColor, label = string("dash.legendIncome"))
-            LegendEntry(color = ExpenseColor, label = string("dash.legendExpenses"))
+            LegendEntry(color = IncomeColor, label = incomeLabel)
+            LegendEntry(color = ExpenseColor, label = expensesLabel)
         }
     }
 }
