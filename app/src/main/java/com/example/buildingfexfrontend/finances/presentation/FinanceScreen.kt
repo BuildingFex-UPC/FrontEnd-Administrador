@@ -1,5 +1,8 @@
 package com.example.buildingfexfrontend.finances.presentation
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +47,13 @@ import com.example.buildingfexfrontend.ui.theme.BfWarningContainer
 fun FinanceScreen(container: AppContainer) {
     val viewModel: FinanceViewModel = appViewModel { FinanceViewModel(container.finances) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // US08: the system "save as" dialog lets the admin pick where the PDF goes (Drive, Downloads…).
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf"),
+    ) { uri ->
+        if (uri != null) viewModel.exportReport { context.contentResolver.openOutputStream(uri) }
+    }
 
     Column(
         modifier = Modifier
@@ -99,6 +109,21 @@ fun FinanceScreen(container: AppContainer) {
                         text = if (state.busy) string("fin.processing") else string("fin.automation.overdue"),
                         enabled = !state.busy,
                         onClick = viewModel::createOverdueReceipts,
+                    )
+                }
+
+                VerticalGap(16)
+                SectionCard(title = string("fin.report.title")) {
+                    Text(
+                        text = string(if (state.statuses.isEmpty()) "fin.report.empty" else "fin.report.subtitle"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    VerticalGap(12)
+                    AppButton(
+                        text = if (state.busy) string("fin.processing") else string("fin.report.export"),
+                        enabled = !state.busy && state.statuses.isNotEmpty(),
+                        onClick = { exportLauncher.launch("reporte-financiero-${Dates.todayYmd()}.pdf") },
                     )
                 }
 
