@@ -263,8 +263,8 @@ private fun SpaceRow(space: Space, onEdit: () -> Unit, onDelete: () -> Unit) {
             }
             VerticalGap(8)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppOutlinedButton(text = string("spaces.edit"), onClick = onEdit)
-                AppOutlinedButton(text = string("spaces.deleteAction"), onClick = onDelete)
+                AppOutlinedButton(text = string("spaces.edit"), onClick = onEdit, modifier = Modifier.weight(1f))
+                AppOutlinedButton(text = string("spaces.deleteAction"), onClick = onDelete, modifier = Modifier.weight(1f))
             }
         }
     }
