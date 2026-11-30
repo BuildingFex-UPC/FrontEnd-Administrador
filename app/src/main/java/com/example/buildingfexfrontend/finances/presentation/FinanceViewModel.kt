@@ -4,9 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.buildingfexfrontend.core.domain.model.AppException
 import com.example.buildingfexfrontend.core.i18n.stringOf
+import com.example.buildingfexfrontend.core.util.Dates
 import com.example.buildingfexfrontend.finances.application.FinanceUseCases
+import com.example.buildingfexfrontend.finances.domain.FinanceReport
 import com.example.buildingfexfrontend.finances.domain.ResidentFinancialStatus
 import com.example.buildingfexfrontend.finances.domain.model.FinanceSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.OutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -128,6 +133,29 @@ class FinanceViewModel(private val useCases: FinanceUseCases) : ViewModel() {
         runAction("recibo") {
             useCases.generateInitialReceipt(resident.id, resident.admissionDate)
             stringOf("fin.msg.receiptFor").replace("{name}", resident.name)
+        }
+    }
+
+    /** US08: writes the current finances as a PDF into the stream the user picked. */
+    fun exportReport(openStream: () -> OutputStream?) {
+        val s = _state.value
+        val settings = s.settings ?: return
+        val report = FinanceReport.from(s.statuses, settings, Dates.todayYmd())
+        if (!report.hasData) {
+            _state.update { it.copy(message = stringOf("fin.report.empty")) }
+            return
+        }
+        _state.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            val exported = runCatching {
+                withContext(Dispatchers.IO) {
+                    val out = openStream() ?: error("No output stream")
+                    out.use { FinanceReportPdf.write(report, it) }
+                }
+            }.isSuccess
+            _state.update {
+                it.copy(busy = false, message = stringOf(if (exported) "fin.report.saved" else "fin.report.failed"))
+            }
         }
     }
 
